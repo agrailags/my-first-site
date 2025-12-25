@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Карта Таганрога | Династия Tempest Rising</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Orbitron', sans-serif;
+            background-color: #0a0a0a;
+            color: #d4d4dc;
+            overflow: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(80, 10, 10, 0.3) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(100, 20, 20, 0.25) 0%, transparent 20%);
+        }
+        
+        .container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            padding: 20px;
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+        
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid #5a1a1a;
+            margin-bottom: 20px;
+        }
+        
+        .logo {
+            font-size: 28px;
+            font-weight: bold;
+            color: #ff3d3d;
+            text-shadow: 0 0 10px rgba(255, 61, 61, 0.7);
+            letter-spacing: 1px;
+        }
+        
+        .faction {
+            display: flex;
+            align-items: center;
+            background: rgba(30, 10, 10, 0.7);
+            padding: 8px 15px;
+            border-radius: 4px;
+            border: 1px solid #8a2a2a;
+        }
+        
+        .faction-icon {
+            width: 24px;
+            height: 24px;
+            background: linear-gradient(45deg, #8a2a2a, #aa3a3a);
+            border-radius: 50%;
+            margin-right: 10px;
+            position: relative;
+        }
+        
+        .faction-icon:after {
+            content: "";
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            width: 14px;
+            height: 14px;
+            background: #ff6d6d;
+            border-radius: 50%;
+        }
+        
+        .faction-name {
+            font-size: 16px;
+            color: #ff6d6d;
+        }
+        
+        .main-content {
+            display: flex;
+            flex: 1;
+            gap: 20px;
+        }
+        
+        .map-container {
+            flex: 1;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 0 25px rgba(138, 42, 42, 0.6);
+            border: 1px solid #5a1a1a;
+            position: relative;
+        }
+        
+        #map {
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+            background: 
+                linear-gradient(to right, rgba(15, 5, 5, 0.4) 0%, transparent 10%, transparent 90%, rgba(15, 5, 5, 0.4) 100%),
+                linear-gradient(to bottom, rgba(15, 5, 5, 0.4) 0%, transparent 10%, transparent 90%, rgba(15, 5, 5, 0.4) 100%);
+        }
+        
+        .scan-line {
+            position: absolute;
+            height: 2px;
+            width: 100%;
+            background: linear-gradient(to right, transparent, rgba(255, 61, 61, 0.6), transparent);
+            top: 30%;
+            animation: scan 8s linear infinite;
+            z-index: 3;
+        }
+        
+        @keyframes scan {
+            0% { top: 0%; }
+            100% { top: 100%; }
+        }
+        
+        .controls {
+            display: flex;
+            flex-direction: column;
+            width: 280px;
+            gap: 15px;
+        }
+        
+        .control-panel {
+            background: rgba(30, 10, 10, 0.7);
+            padding: 15px;
+            border-radius: 4px;
+            border: 1px solid #8a2a2a;
+        }
+        
+        .panel-title {
+            color: #ff6d6d;
+            margin-bottom: 12px;
+            font-size: 16px;
+            text-align: center;
+            border-bottom: 1px solid #5a1a1a;
+            padding-bottom: 5px;
+        }
+        
+        .control-btn {
+            background: rgba(30, 10, 10, 0.7);
+            border: 1px solid #8a2a2a;
+            color: #ff6d6d;
+            padding: 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            width: 100%;
+            margin-bottom: 8px;
+        }
+        
+        .control-btn:hover {
+            background: rgba(60, 20, 20, 0.8);
+            box-shadow: 0 0 10px rgba(138, 42, 42, 0.8);
+        }
+        
+        .troop-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .troop-group {
+            display: flex;
+            flex-direction: column;
+            background: rgba(20, 5, 5, 0.6);
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #5a1a1a;
+        }
+        
+        .troop-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .troop-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .troop1-color { background-color: #ff3333; }
+        .troop2-color { background-color: #ff6633; }
+        .troop3-color { background-color: #ff9933; }
+        
+        .troop-name {
+            color: #ff6d6d;
+            font-size: 14px;
+            flex: 1;
+        }
+        
+        .troop-coords {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 8px;
+        }
+        
+        .coord-input {
+            flex: 1;
+            background: rgba(10, 5, 5, 0.8);
+            border: 1px solid #5a1a1a;
+            color: #ff6d6d;
+            padding: 6px;
+            border-radius: 3px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+        }
+        
+        .send-btn {
+            background: rgba(80, 10, 10, 0.8);
+            border: 1px solid #ff3d3d;
+            color: #ffcccc;
+            padding: 6px;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+        }
+        
+        .send-btn:hover {
+            background: rgba(100, 20, 20, 0.9);
+            box-shadow: 0 0 8px rgba(255, 61, 61, 0.6);
+        }
+        
+        .music-control {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 5px;
+        }
+        
+        .music-btn {
+            background: rgba(80, 10, 10, 0.8);
+            border: 1px solid #ff3d3d;
+            color: #ffcccc;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Orbitron', sans-serif;
+        }
+        
+        .music-btn:hover {
+            background: rgba(100, 20, 20, 0.9);
+            box-shadow: 0 0 8px rgba(255, 61, 61, 0.6);
+        }
+        
+        .legend {
+            background: rgba(15, 5, 5, 0.8);
+            padding: 15px;
+            border-radius: 4px;
+            border: 1px solid #8a2a2a;
+        }
+        
+        .legend-title {
+            color: #ff6d6d;
+            margin-bottom: 10px;
+            font-size: 14px;
+            text-align: center;
+            border-bottom: 1px solid #5a1a1a;
+            padding-bottom: 5px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            margin-right: 8px;
+            border-radius: 50%;
+        }
+        
+        .military { background-color: #ff4d4d; }
+        .energy { background-color: #ffcc00; }
+        .tech { background-color: #ff6d6d; }
+        .civil { background-color: #ff884d; }
+        .troop1 { background-color: #ff3333; }
+        .troop2 { background-color: #ff6633; }
+        .troop3 { background-color: #ff9933; }
+        
+        footer {
+            text-align: center;
+            padding: 15px;
+            font-size: 12px;
+            color: #aa5a5a;
+            border-top: 1px solid #5a1a1a;
+            margin-top: 20px;
+        }
+        
+        /* Стилизация всплывающих окон на карте */
+        .custom-popup .leaflet-popup-content-wrapper {
+            background: rgba(30, 10, 10, 0.95);
+            color: #d4d4dc;
+            border: 1px solid #8a2a2a;
+            border-radius: 4px;
+        }
+        
+        .custom-popup .leaflet-popup-tip {
+            background: rgba(30, 10, 10, 0.95);
+            border: 1px solid #8a2a2a;
+        }
+        
+        .popup-title {
+            color: #ff6d6d;
+            font-size: 16px;
+            margin-bottom: 8px;
+            border-bottom: 1px solid #8a2a2a;
+            padding-bottom: 5px;
+        }
+        
+        .popup-content {
+            font-size: 14px;
+            line-height: 1.4;
+        }
+        
+        /* Стили для элементов управления картой */
+        .leaflet-control-zoom a {
+            background: rgba(30, 10, 10, 0.8) !important;
+            color: #ff6d6d !important;
+            border: 1px solid #8a2a2a !important;
+        }
+        
+        .leaflet-control-zoom a:hover {
+            background: rgba(60, 20, 20, 0.8) !important;
+        }
+        
+        .leaflet-control-attribution {
+            background: rgba(30, 10, 10, 0.8) !important;
+            color: #aa5a5a !important;
+        }
+        
+        .leaflet-control-attribution a {
+            color: #ff6d6d !important;
+        }
+        
+        /* Границы карты */
+        .map-border {
+            position: absolute;
+            z-index: 5;
+            pointer-events: none;
+        }
+        
+        .border-top, .border-bottom {
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(to right, transparent, #ff3d3d, transparent);
+        }
+        
+        .border-top {
+            top: 0;
+        }
+        
+        .border-bottom {
+            bottom: 0;
+        }
+        
+        .border-left, .border-right {
+            top: 0;
+            width: 2px;
+            height: 100%;
+            background: linear-gradient(to bottom, transparent, #ff3d3d, transparent);
+        }
+        
+        .border-left {
+            left: 0;
+        }
+        
+        .border-right {
+            right: 0;
+        }
+        
+        /* Контекстное меню */
+        .context-menu {
+            display: none;
+            position: absolute;
+            z-index: 1000;
+            background: rgba(30, 10, 10, 0.95);
+            border: 1px solid #8a2a2a;
+            border-radius: 4px;
+            padding: 10px;
+            box-shadow: 0 0 15px rgba(255, 61, 61, 0.4);
+            min-width: 200px;
+        }
+        
+        .context-coords {
+            color: #ff6d6d;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #5a1a1a;
+            font-size: 14px;
+        }
+        
+        .context-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .context-btn {
+            background: rgba(80, 10, 10, 0.8);
+            border: 1px solid #ff3d3d;
+            color: #ffcccc;
+            padding: 6px;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            text-align: center;
+        }
+        
+        .context-btn:hover {
+            background: rgba(100, 20, 20, 0.9);
+        }
+        
+        /* Анимация движения войск */
+        @keyframes moveTroop {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(var(--dx), var(--dy)); }
+        }
+        
+        .moving {
+            animation: moveTroop 3s linear forwards;
+        }
+        
+        /* Анимация пульсации для маркеров */
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 77, 77, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 77, 77, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 77, 77, 0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">ТАГАНРОГ: КАРТА ДИНАСТИИ</div>
+            <div class="faction">
+                <div class="faction-icon"></div>
+                <div class="faction-name">ФРАКЦИЯ ДИНАСТИЯ</div>
+            </div>
+        </header>
+        
+        <div class="main-content">
+            <div class="map-container">
+                <div id="map"></div>
+                <div class="overlay"></div>
+                <div class="scan-line"></div>
+                
+                <!-- Границы карты -->
+                <div class="map-border border-top"></div>
+                <div class="map-border border-bottom"></div>
+                <div class="map-border border-left"></div>
+                <div class="map-border border-right"></div>
+                
+                <!-- Контекстное меню -->
+                <div class="context-menu" id="context-menu">
+                    <div class="context-coords" id="context-coords">Координаты: 0.000000, 0.000000</div>
+                    <div class="context-buttons">
+                        <div class="context-btn" onclick="sendTroopToContext(1)">Отправить группу 1</div>
+                        <div class="context-btn" onclick="sendTroopToContext(2)">Отправить группу 2</div>
+                        <div class="context-btn" onclick="sendTroopToContext(3)">Отправить группу 3</div>
+                        <div class="context-btn" onclick="hideContextMenu()">Отмена</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="controls">
+                <div class="control-panel">
+                    <div class="panel-title">УПРАВЛЕНИЕ ВОЙСКАМИ</div>
+                    
+                    <div class="troop-controls">
+                        <div class="troop-group">
+                            <div class="troop-header">
+                                <div class="troop-color troop1-color"></div>
+                                <div class="troop-name">Группа войск 1</div>
+                            </div>
+                            <div class="troop-coords">
+                                <input type="text" class="coord-input" id="troop1-lat" placeholder="Широта">
+                                <input type="text" class="coord-input" id="troop1-lng" placeholder="Долгота">
+                            </div>
+                            <button class="send-btn" onclick="sendTroop(1)">ОТПРАВИТЬ</button>
+                        </div>
+                        
+                        <div class="troop-group">
+                            <div class="troop-header">
+                                <div class="troop-color troop2-color"></div>
+                                <div class="troop-name">Группа войск 2</div>
+                            </div>
+                            <div class="troop-coords">
+                                <input type="text" class="coord-input" id="troop2-lat" placeholder="Широта">
+                                <input type="text" class="coord-input" id="troop2-lng" placeholder="Долгота">
+                            </div>
+                            <button class="send-btn" onclick="sendTroop(2)">ОТПРАВИТЬ</button>
+                        </div>
+                        
+                        <div class="troop-group">
+                            <div class="troop-header">
+                                <div class="troop-color troop3-color"></div>
+                                <div class="troop-name">Группа войск 3</div>
+                            </div>
+                            <div class="troop-coords">
+                                <input type="text" class="coord-input" id="troop3-lat" placeholder="Широта">
+                                <input type="text" class="coord-input" id="troop3-lng" placeholder="Долгота">
+                            </div>
+                            <button class="send-btn" onclick="sendTroop(3)">ОТПРАВИТЬ</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="control-panel">
+                    <div class="panel-title">УПРАВЛЕНИЕ КАРТОЙ</div>
+                    <button class="control-btn" onclick="zoomIn()">ПРИБЛИЗИТЬ</button>
+                    <button class="control-btn" onclick="zoomOut()">ОТОДВИНУТЬ</button>
+                    <button class="control-btn" onclick="resetView()">СБРОСИТЬ ВИД</button>
+                    
+                    <div class="music-control">
+                        <span>Фоновая музыка:</span>
+                        <button class="music-btn" onclick="toggleMusic()" id="music-btn">ВКЛ</button>
+                    </div>
+                </div>
+                
+                <div class="legend">
+                    <div class="legend-title">ОБЪЕКТЫ ДИНАСТИИ</div>
+                    <div class="legend-item">
+                        <div class="legend-color military"></div>
+                        <div>Военные объекты</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color energy"></div>
+                        <div>Энергетические узлы</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color tech"></div>
+                        <div>Технологические центры</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color civil"></div>
+                        <div>Гражданская инфраструктура</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color troop1"></div>
+                        <div>Группа войск 1</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color troop2"></div>
+                        <div>Группа войск 2</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color troop3"></div>
+                        <div>Группа войск 3</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            Карта территории Таганрога. Сектор контролируется фракцией Династия. Все права защищены.
+        </footer>
+    </div>
+
+    <audio id="background-music" loop>
+        <source src="https://cdn.pixabay.com/download/audio/2022/01/20/audio_dc43ffd3f8.mp3?filename=epic-cinematic-trailer-112623.mp3" type="audio/mpeg">
+        Ваш браузер не поддерживает аудио элемент.
+    </audio>
+
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <script>
+        // Координаты границ карты
+        const corner1 = [47.166993, 38.741551];
+        const corner2 = [47.293998, 38.735661];
+        const corner3 = [47.279048, 39.015715];
+        const corner4 = [47.168954, 38.980767];
+        
+        // Центр карты (приблизительный центр указанных координат)
+        const centerLat = (corner1[0] + corner2[0] + corner3[0] + corner4[0]) / 4;
+        const centerLng = (corner1[1] + corner2[1] + corner3[1] + corner4[1]) / 4;
+        
+        // Инициализация карты с центром в Таганроге
+        const map = L.map('map', {
+            zoomControl: false,
+            attributionControl: true,
+            minZoom: 11,
+            maxBounds: [
+                [47.16, 38.70], // Юго-западная граница
+                [47.30, 39.03]  // Северо-восточная граница
+            ],
+            maxBoundsViscosity: 1.0 // Жесткое ограничение границ
+        }).setView([centerLat, centerLng], 12);
+        
+        // Добавление базового слоя карты (стилизованного под игру)
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 18,
+            minZoom: 11,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+        
+        // Добавление пользовательского контроля масштабирования
+        L.control.zoom({
+            position: 'bottomright'
+        }).addTo(map);
+        
+        // Стилизация всплывающих окон
+        const customPopupOptions = {
+            className: 'custom-popup',
+            maxWidth: 300
+        };
+        
+        // Добавление точек интереса на карту
+        const pointsOfInterest = [
+            {
+                latlng: [47.216242, 38.880103],
+                type: 'military',
+                title: 'Штаб Династии',
+                content: 'Центральный командный пункт фракции Династия. Контролирует операции в регионе. Максимальная охрана, технологии 4-го поколения.'
+            },
+            {
+                latlng: [47.209504, 38.880049],
+                type: 'energy',
+                title: 'Энергетический реактор',
+                content: 'Реактор холодного синтеза, обеспечивающий энергией основные объекты Династии. Мощность: 850 МВт.'
+            },
+            {
+                latlng: [47.238814, 38.888467],
+                type: 'tech',
+                title: 'Исследовательский центр',
+                content: 'Разработка новых технологий и улучшений для вооружения и оборудования. Уровень безопасности: Альфа.'
+            },
+            {
+                latlng: [47.225815, 38.869052],
+                type: 'civil',
+                title: 'Жилой сектор',
+                content: 'Жилые помещения для персонала и членов семей фракции Династия. Вместимость: 1200 человек.'
+            },
+            {
+                latlng: [47.219419, 38.813090],
+                type: 'military',
+                title: 'Оборонительный комплекс "Западный"',
+                content: 'Система защитных сооружений и турелей для отражения атак с западного направления.'
+            },
+            {
+                latlng: [47.275383, 38.865473],
+                type: 'military',
+                title: 'Оборонительный комплекс "Северный"',
+                content: 'Система защитных сооружений и турелей для отражения атак с северного направления.'
+            },
+            {
+                latlng: [47.271287, 38.945601],
+                type: 'military',
+                title: 'Оборонительный комплекс "Восточный"',
+                content: 'Система защитных сооружений и турелей для отражения атак с восточного направления.'
+            },
+            {
+                latlng: [47.2456, 38.9247],
+                type: 'energy',
+                title: 'Накопитель энергии',
+                content: 'Резервное хранилище энергии на случай чрезвычайных ситуаций. Ёмкость: 500 МВт/ч.'
+            },
+            {
+                latlng: [47.168954, 38.980767],
+                type: 'tech',
+                title: 'Завод по производству дронов',
+                content: 'Производство и обслуживание разведывательных и боевых дронов. Ежемесячная производительность: 150 единиц.'
+            },
+            {
+                latlng: [47.225884, 38.886681],
+                type: 'civil',
+                title: 'Медицинский центр',
+                content: 'Оказание медицинской помощи и проведение биотехнологических исследований. Оснащён лабораторией уровня BSL-4.'
+            }
+        ];
+        
+        // Функция для получения цвета маркера по типу
+        function getMarkerColor(type) {
+            switch(type) {
+                case 'military': return '#ff4d4d';
+                case 'energy': return '#ffcc00';
+                case 'tech': return '#ff6d6d';
+                case 'civil': return '#ff884d';
+                case 'troop1': return '#ff3333';
+                case 'troop2': return '#ff6633';
+                case 'troop3': return '#ff9933';
+                default: return '#ffffff';
+            }
+        }
+        
+        // Добавление маркеров на карту
+        pointsOfInterest.forEach(point => {
+            // Создание пользовательского HTML для маркера
+            const markerHtml = `
+                <div style="
+                    background-color: ${getMarkerColor(point.type)};
+                    width: 20px;
+                    height: 20px;
+                    border-radius: 50%;
+                    border: 2px solid #ffffff;
+                    box-shadow: 0 0 10px ${getMarkerColor(point.type)};
+                    animation: pulse 2s infinite;
+                "></div>
+            `;
+            
+            // Создание иконки маркера
+            const customIcon = L.divIcon({
+                html: markerHtml,
+                className: 'custom-marker',
+                iconSize: [24, 24],
+                iconAnchor: [12, 12]
+            });
+            
+            // Добавление маркера на карту
+            const marker = L.marker(point.latlng, {icon: customIcon}).addTo(map);
+            
+            // Добавление всплывающего окна
+            marker.bindPopup(`
+                <div class="popup-title">${point.title}</div>
+                <div class="popup-content">${point.content}</div>
+            `, customPopupOptions);
+        });
+        
+        // Объекты для хранения маркеров войск
+        const troopMarkers = {
+            troop1: null,
+            troop2: null,
+            troop3: null
+        };
+        
+        // Начальные позиции войск
+        const initialTroopPositions = {
+            troop1: [47.216242, 38.880103], // Штаб Династии
+            troop2: [47.225815, 38.869052], // Жилой сектор
+            troop3: [47.238814, 38.888467]  // Исследовательский центр
+        };
+        
+        // Создание маркеров для войск
+        function createTroopMarker(troopId, latlng) {
+            // Удаляем старый маркер, если он существует
+            if (troopMarkers[troopId]) {
+                map.removeLayer(troopMarkers[troopId]);
+            }
+            
+            // Создание пользовательского HTML для маркера войск
+            const markerHtml = `
+                <div style="
+                    background-color: ${getMarkerColor(troopId)};
+                    width: 24px;
+                    height: 24px;
+                    border-radius: 50%;
+                    border: 2px solid #ffffff;
+                    box-shadow: 0 0 12px ${getMarkerColor(troopId)};
+                    animation: pulse 1.5s infinite;
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    font-weight: bold;
+                    color: white;
+                    font-size: 12px;
+                ">${troopId.slice(-1)}</div>
+            `;
+            
+            // Создание иконки маркера
+            const customIcon = L.divIcon({
+                html: markerHtml,
+                className: 'troop-marker',
+                iconSize: [28, 28],
+                iconAnchor: [14, 14]
+            });
+            
+            // Добавление маркера на карту
+            troopMarkers[troopId] = L.marker(latlng, {icon: customIcon}).addTo(map);
+            
+            // Добавление всплывающего окна
+            troopMarkers[troopId].bindPopup(`
+                <div class="popup-title">${troopId === 'troop1' ? 'Группа войск 1' : troopId === 'troop2' ? 'Группа войск 2' : 'Группа войск 3'}</div>
+                <div class="popup-content">Координаты: ${latlng[0].toFixed(6)}, ${latlng[1].toFixed(6)}</div>
+            `, customPopupOptions);
+        }
+        
+        // Инициализация войск в начальных позициях
+        for (const troopId in initialTroopPositions) {
+            createTroopMarker(troopId, initialTroopPositions[troopId]);
+        }
+        
+        // Функция отправки войск
+        function sendTroop(groupNumber) {
+            const troopId = `troop${groupNumber}`;
+            const latInput = document.getElementById(`${troopId}-lat`);
+            const lngInput = document.getElementById(`${troopId}-lng`);
+            
+            const lat = parseFloat(latInput.value.replace(',', '.'));
+            const lng = parseFloat(lngInput.value.replace(',', '.'));
+            
+            // Проверка корректности координат
+            if (isNaN(lat) || isNaN(lng)) {
+                alert('Введите корректные координаты!');
+                return;
+            }
+            
+            // Проверка, что координаты в пределах карты
+            if (lat < 47.16 || lat > 47.30 || lng < 38.70 || lng > 39.03) {
+                alert('Координаты вне зоны действия карты!');
+                return;
+            }
+            
+            // Анимируем перемещение войск
+            const currentPos = troopMarkers[troopId].getLatLng();
+            const newPos = [lat, lng];
+            
+            // Создаем линию пути
+            const path = L.polyline([currentPos, newPos], {
+                color: getMarkerColor(troopId),
+                weight: 2,
+                dashArray: '5, 10',
+                opacity: 0.7
+            }).addTo(map);
+            
+            // Удаляем линию через 5 секунд
+            setTimeout(() => {
+                map.removeLayer(path);
+            }, 5000);
+            
+            // Обновляем позицию маркера
+            createTroopMarker(troopId, newPos);
+            
+            // Очищаем поля ввода
+            latInput.value = '';
+            lngInput.value = '';
+        }
+        
+        // Функции для кнопок управления
+        function zoomIn() {
+            map.zoomIn();
+        }
+        
+        function zoomOut() {
+            map.zoomOut();
+        }
+        
+        function resetView() {
+            map.setView([centerLat, centerLng], 12);
+        }
+        
+        // Управление музыкой
+        const music = document.getElementById('background-music');
+        const musicBtn = document.getElementById('music-btn');
+        let musicPlaying = false;
+        
+        function toggleMusic() {
+            if (musicPlaying) {
+                music.pause();
+                musicBtn.textContent = 'ВКЛ';
+                musicPlaying = false;
+            } else {
+                music.play().catch(e => {
+                    console.log('Автовоспроизведение заблокировано.');
+                });
+                musicBtn.textContent = 'ВЫКЛ';
+                musicPlaying = true;
+            }
+        }
+        
+        // Обработка правого клика для показа координат
+        let contextMenu = document.getElementById('context-menu');
+        let contextCoords = document.getElementById('context-coords');
+        let lastContextLatLng = null;
+        
+        // Скрытие контекстного меню при клике в любом месте
+        document.addEventListener('click', function(e) {
+            if (e.button !== 2 && !contextMenu.contains(e.target)) {
+                hideContextMenu();
+            }
+        });
+        
+        // Обработка правого клика на карте
+        map.on('contextmenu', function(e) {
+            // Показываем контекстное меню
+            contextMenu.style.display = 'block';
+            contextMenu.style.left = (e.originalEvent.pageX - 10) + 'px';
+            contextMenu.style.top = (e.originalEvent.pageY - 10) + 'px';
+            
+            // Запоминаем координаты
+            lastContextLatLng = e.latlng;
+            
+            // Показываем координаты
+            contextCoords.textContent = `Координаты: ${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`;
+            
+            // Предотвращаем появление стандартного контекстного меню
+            e.originalEvent.preventDefault();
+        });
+        
+        // Функция скрытия контекстного меню
+        function hideContextMenu() {
+            contextMenu.style.display = 'none';
+        }
+        
+        // Функция отправки войск через контекстное меню
+        function sendTroopToContext(groupNumber) {
+            if (!lastContextLatLng) return;
+            
+            const troopId = `troop${groupNumber}`;
+            const currentPos = troopMarkers[troopId].getLatLng();
+            const newPos = [lastContextLatLng.lat, lastContextLatLng.lng];
+            
+            // Создаем линию пути
+            const path = L.polyline([currentPos, newPos], {
+                color: getMarkerColor(troopId),
+                weight: 2,
+                dashArray: '5, 10',
+                opacity: 0.7
+            }).addTo(map);
+            
+            // Удаляем линию через 5 секунд
+            setTimeout(() => {
+                map.removeLayer(path);
+            }, 5000);
+            
+            // Обновляем позицию маркера
+            createTroopMarker(troopId, newPos);
+            
+            // Скрываем меню
+            hideContextMenu();
+        }
+        
+        // Добавление полигона для отображения границ
+        const bounds = [
+            [corner1[0], corner1[1]],
+            [corner2[0], corner2[1]],
+            [corner3[0], corner3[1]],
+            [corner4[0], corner4[1]]
+        ];
+        
+        // Рисуем полигон границ
+        L.polygon(bounds, {
+            color: '#ff3d3d',
+            weight: 2,
+            opacity: 0.7,
+            fillOpacity: 0.05,
+            dashArray: '10, 10'
+        }).addTo(map);
+    </script>
+</body>
+</html>
